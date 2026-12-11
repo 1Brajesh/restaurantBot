@@ -13,6 +13,7 @@ header{background:var(--b);color:#fff;padding:12px 14px}h1{margin:0;font-size:1.
 .lbl{font-size:.72rem;color:#666;align-self:center;white-space:nowrap;min-width:52px}
 .chip{border:1px solid #c5d3dd;background:#fff;border-radius:16px;padding:5px 11px;font-size:.82rem;white-space:nowrap;cursor:pointer;color:#234}
 .chip.on{background:var(--b);color:#fff;border-color:var(--b)}
+.lock{border-style:dashed;margin-right:2px;position:sticky;left:0}.lock.on{border-style:solid;background:#b8860b;border-color:#b8860b;color:#fff}
 .tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:.85rem}
 select{font-size:.85rem;padding:5px;border-radius:6px;border:1px solid #bbb}
 .seg button{border:1px solid var(--b);background:#fff;color:var(--b);padding:5px 10px;font-size:.82rem;cursor:pointer}
@@ -54,7 +55,7 @@ details .card{opacity:.7}
 <script>
 const MB=[25.7907,-80.1300],AREAS=["South Beach / Miami Beach","North Beach","North Miami Beach","Bal Harbour","Wynwood / Midtown / Design District","Brickell","Downtown Miami","North Miami / Little River","Miami-Dade suburbs (west & south)","Broward County"];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const st={q:'',area:new Set,cuisine:new Set,price:new Set,lunch:false,sort:'dist',view:'list'};
+const st={q:'',area:new Set,cuisine:new Set,price:new Set,lunch:false,areaLock:false,sort:'dist',view:'list'};
 let D=[],map,layer;
 function miles(a,b){const R=3958.8,r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,h=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 function priceLvl(p){const m=(p||'').match(/^\s*(\$+)(?!\d)/);if(m)return Math.min(m[1].length,4);
@@ -69,8 +70,11 @@ const rnum=x=>{const m=(x.rating||'').match(/(\d\.\d)/);return m?+m[1]:0};
 fetch('restaurants.json').then(r=>r.json()).then(d=>{D=d.map((x,i)=>({...x,i,lvl:priceLvl(x.price),lunchOK:lunch(x),closed:closed(x),r:rnum(x),mi:x.lat?miles(MB,[x.lat,x.lng]):null}));
  const areas=[...new Set(D.map(x=>x.city))].sort((a,b)=>AREAS.indexOf(a)-AREAS.indexOf(b));
  chips('f-area','area',areas);chips('f-cuisine','cuisine',[...new Set(D.map(x=>x.cuisine))].sort());chips('f-price','price',['$','$$','$$$','$$$$']);render()});
-function chips(id,key,vals){const el=document.getElementById(id);vals.forEach(v=>{const b=document.createElement('button');b.className='chip';b.textContent=v.replace(' / Midtown / Design District',' / Midtown').replace('Miami-Dade suburbs (west & south)','Suburbs (W & S)');
- b.onclick=()=>{st[key].has(v)?st[key].delete(v):st[key].add(v);b.classList.toggle('on');render()};el.appendChild(b)})}
+function chips(id,key,vals){const el=document.getElementById(id);vals.forEach(v=>{const b=document.createElement('button');b.className='chip';b.dataset.v=v;b.textContent=v.replace(' / Midtown / Design District',' / Midtown').replace('Miami-Dade suburbs (west & south)','Suburbs (W & S)');
+ b.onclick=()=>{if(key=='area'&&!st.areaLock){const only=st.area.size==1&&st.area.has(v);st.area.clear();if(!only)st.area.add(v)}else{st[key].has(v)?st[key].delete(v):st[key].add(v)}syncChips();render()};el.appendChild(b)});
+ if(key=='area'){const L=document.createElement('button');L.className='chip lock';L.id='arealock';L.type='button';
+  const paint=()=>{L.innerHTML=(st.areaLock?'\u{1F512}':'\u{1F513}')+' Combine areas';L.classList.toggle('on',st.areaLock);L.setAttribute('aria-pressed',st.areaLock);L.title=st.areaLock?'Locked: tap areas to combine them. Tap to unlock.':'Unlocked: tapping an area shows only that area. Tap to lock and combine areas.'};
+  L.onclick=()=>{st.areaLock=!st.areaLock;paint()};paint();const lab=el.querySelector('.lbl');el.insertBefore(L,lab?lab.nextSibling:el.firstChild)}}
 document.getElementById('q').oninput=e=>{st.q=e.target.value.toLowerCase();render()};
 document.getElementById('lunch').onclick=e=>{st.lunch=!st.lunch;e.target.classList.toggle('on');render()};
 document.getElementById('sort').onchange=e=>{st.sort=e.target.value;render()};
@@ -81,6 +85,7 @@ const v=t=>t&&!/^not confirmed$/i.test(t)?esc(t):'<span class="nc">not confirmed
 const dist=x=>x.mi!=null?x.mi.toFixed(1)+' mi':'';
 function card(x){return `<div class="card" onclick="this.classList.toggle('open')"><div class="top"><span class="nm">${esc(x.name)}</span><span class="meta">${[esc(x.cuisine.replace('Asian Fusion/Misc','Asian').replace('Japanese/Sushi','Japanese')),x.lvl?'$'.repeat(x.lvl):'',x.r?'★'+x.r:'',dist(x)].filter(Boolean).join(' · ')}</span></div>
 <div class="det"><p><b>Price:</b> ${v(x.price)}</p><p><b>Dishes:</b> ${v(x.dishes)}</p>${x.hours?`<p><b>Hours:</b> ${esc(x.hours)}</p>`:''}<p><b>Address:</b> ${v(x.address)}</p>${x.rating?`<p><b>Rating:</b> ${esc(x.rating)}</p>`:''}${x.notes?`<p><b>Notes:</b> ${esc(x.notes)}</p>`:''}</div></div>`}
+function syncChips(){document.querySelectorAll('#f-area .chip[data-v],#f-cuisine .chip[data-v],#f-price .chip[data-v]').forEach(b=>{const key=b.parentElement.id.slice(2);b.classList.toggle('on',st[key].has(b.dataset.v))})}
 function render(){const all=srt(filt()),open=all.filter(x=>!x.closed),cl=all.filter(x=>x.closed);
  document.getElementById('count').textContent=open.length+' shown';
  const C=document.getElementById('cards'),M=document.getElementById('map'),T=document.getElementById('tablewrap');
