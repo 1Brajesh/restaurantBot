@@ -13,7 +13,7 @@ header{background:var(--b);color:#fff;padding:12px 14px}h1{margin:0;font-size:1.
 .lbl{font-size:.72rem;color:#666;align-self:center;white-space:nowrap;min-width:52px}
 .chip{border:1px solid #c5d3dd;background:#fff;border-radius:16px;padding:5px 11px;font-size:.82rem;white-space:nowrap;cursor:pointer;color:#234}
 .chip.on{background:var(--b);color:#fff;border-color:var(--b)}
-.lock{border-style:dashed;margin-right:2px;position:sticky;left:0}.lock.on{border-style:solid;background:#b8860b;border-color:#b8860b;color:#fff}
+.lock{border-style:dashed;margin-right:2px;padding:5px 8px;flex:0 0 auto}.lock.on{border-style:solid;background:#b8860b;border-color:#b8860b;color:#fff}
 .tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:.85rem}
 select{font-size:.85rem;padding:5px;border-radius:6px;border:1px solid #bbb}
 .seg button{border:1px solid var(--b);background:#fff;color:var(--b);padding:5px 10px;font-size:.82rem;cursor:pointer}
@@ -73,7 +73,7 @@ fetch('restaurants.json').then(r=>r.json()).then(d=>{D=d.map((x,i)=>({...x,i,lvl
 function chips(id,key,vals){const el=document.getElementById(id);vals.forEach(v=>{const b=document.createElement('button');b.className='chip';b.dataset.v=v;b.textContent=v.replace(' / Midtown / Design District',' / Midtown').replace('Miami-Dade suburbs (west & south)','Suburbs (W & S)');
  b.onclick=()=>{const S=st[key];if(!st.lock){const only=S.size==1&&S.has(v);S.clear();if(!only){S.add(v);st.last[key]=v}}else{if(S.has(v))S.delete(v);else{S.add(v);st.last[key]=v}}syncChips();render()};el.appendChild(b)});
  if(key=='area'){const L=document.createElement('button');L.className='chip lock';L.id='lock';L.type='button';
-  const paint=()=>{L.innerHTML=(st.lock?'\u{1F512}':'\u{1F513}')+' Combine selections';L.classList.toggle('on',st.lock);L.setAttribute('aria-pressed',st.lock);L.title=st.lock?'Locked: tap areas, cuisines or prices to combine them. Tap to unlock (keeps only the most recently picked chip in each group).':'Unlocked: tapping an area, cuisine or price replaces the previous pick in that group. Tap to lock and combine selections.'};
+  const paint=()=>{L.innerHTML=(st.lock?'\u{1F512}':'\u{1F513}');L.setAttribute('aria-label',st.lock?'Combine selections: on':'Combine selections: off');L.classList.toggle('on',st.lock);L.setAttribute('aria-pressed',st.lock);L.title=st.lock?'Locked: tap areas, cuisines or prices to combine them. Tap to unlock (keeps only the most recently picked chip in each group).':'Unlocked: tapping an area, cuisine or price replaces the previous pick in that group. Tap to lock and combine selections.'};
   L.onclick=()=>{st.lock=!st.lock;if(!st.lock){['area','cuisine','price'].forEach(k=>{if(st[k].size>1){const keep=st[k].has(st.last[k])?st.last[k]:[...st[k]].pop();st[k].clear();st[k].add(keep)}})}paint();syncChips();render()};paint();const lab=el.querySelector('.lbl');el.insertBefore(L,lab?lab.nextSibling:el.firstChild)}}
 document.getElementById('q').oninput=e=>{st.q=e.target.value.toLowerCase();render()};
 document.getElementById('lunch').onclick=e=>{st.lunch=!st.lunch;e.target.classList.toggle('on');render()};
